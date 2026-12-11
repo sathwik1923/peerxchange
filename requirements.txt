@@ -1,0 +1,60 @@
+# PeerXchange Backend Requirements
+
+# Web Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Database
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+alembic==1.12.1
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.6
+
+# WebSocket & Real-time
+websockets==12.0
+
+# HTTP Client
+httpx==0.25.2
+requests==2.31.0
+
+# Data Processing
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Utilities
+python-dotenv==1.0.0
+click==8.1.7
+
+# IPFS Integration
+ipfshttpclient==0.8.0a2
+
+# Cryptography
+cryptography==41.0.8
+hashlib-compat==1.0.1
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+
+# Development
+black==23.11.0
+flake8==6.1.0
+mypy==1.7.1
+
+# Monitoring
+prometheus-client==0.19.0
+
+# touch services/auth_service.py
+# touch services/dsu_service.py  
+# touch services/blockchain_service.py
+# touch services/file_service.py
+# touch services/websocket_service.py
+
+# touch utils/security.py
+# touch utils/merkle_tree.py

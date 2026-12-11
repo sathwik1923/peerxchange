@@ -1,0 +1,22 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+pydantic[email]
+python-multipart
+python-jose
+passlib[bcrypt]
+pydantic-settings
+ipfshttpclient 
+aiofiles
+ython-dateutil
+
+# touch api/auth.py 
+# touch api/users.py
+# touch api/connections.py 
+# touch api/groups.py
+# touch api/files.py 
+# touch api/messages.py
+# touch api/blockchain.py
+# touch api/merkle.py
+# touch api/websocket.py 

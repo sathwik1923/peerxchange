@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>WebSocket Authentication Tester</title>
+		<style>
+			body {
+				font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+				max-width: 1200px;
+				margin: 0 auto;
+				padding: 20px;
+				background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+				min-height: 100vh;
+				color: #333;
+			}
+
+			.container {
+				background: white;
+				border-radius: 15px;
+				padding: 30px;
+				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+			}
+
+			.section {
+				margin-bottom: 30px;
+				padding: 20px;
+				border: 2px solid #e0e6ed;
+				border-radius: 10px;
+				background: #f8fafc;
+			}
+
+			.section.active {
+				border-color: #667eea;
+				background: #f0f4ff;
+			}
+
+			.section h3 {
+				margin-top: 0;
+				color: #667eea;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+			}
+
+			.status-indicator {
+				width: 12px;
+				height: 12px;
+				border-radius: 50%;
+				background: #dc2626;
+			}
+
+			.status-indicator.success {
+				background: #16a34a;
+			}
+
+			.status-indicator.pending {
+				background: #ea580c;
+				animation: pulse 2s infinite;
+			}
+
+			@keyframes pulse {
+				0%,
+				100% {
+					opacity: 1;
+				}
+				50% {
+					opacity: 0.5;
+				}
+			}
+
+			.form-group {
+				margin-bottom: 15px;
+			}
+
+			label {
+				display: block;
+				margin-bottom: 5px;
+				font-weight: 600;
+				color: #374151;
+			}
+
+			input,
+			textarea {
+				width: 100%;
+				padding: 10px;
+				border: 2px solid #d1d5db;
+				border-radius: 6px;
+				font-size: 14px;
+				transition: border-color 0.2s;
+				box-sizing: border-box;
+			}
+
+			input:focus,
+			textarea:focus {
+				outline: none;
+				border-color: #667eea;
+			}
+
+			button {
+				background: #667eea;
+				color: white;
+				border: none;
+				padding: 12px 24px;
+				border-radius: 6px;
+				cursor: pointer;
+				font-size: 14px;
+				font-weight: 600;
+				transition: all 0.2s;
+				margin-right: 10px;
+				margin-bottom: 10px;
+			}
+
+			button:hover {
+				background: #5a67d8;
+				transform: translateY(-1px);
+			}
+
+			button:disabled {
+				background: #9ca3af;
+				cursor: not-allowed;
+				transform: none;
+			}
+
+			.success {
+				color: #16a34a;
+				background: #f0fdf4;
+				padding: 10px;
+				border-radius: 6px;
+				border-left: 4px solid #16a34a;
+				margin: 10px 0;
+			}
+
+			.error {
+				color: #dc2626;
+				background: #fef2f2;
+				padding: 10px;
+				border-radius: 6px;
+				border-left: 4px solid #dc2626;
+				margin: 10px 0;
+			}
+
+			.info {
+				background: #f0f9ff;
+				border: 1px solid #0ea5e9;
+				padding: 15px;
+				border-radius: 6px;
+				margin: 10px 0;
+			}
+
+			.code {
+				background: #1f2937;
+				color: #f9fafb;
+				padding: 15px;
+				border-radius: 6px;
+				font-family: "Consolas", "Monaco", monospace;
+				font-size: 12px;
+				overflow-x: auto;
+				white-space: pre;
+			}
+
+			.token-display {
+				word-break: break-all;
+				background: #f3f4f6;
+				padding: 10px;
+				border-radius: 4px;
+				font-family: monospace;
+				font-size: 11px;
+				max-height: 100px;
+				overflow-y: auto;
+			}
+
+			.ws-messages {
+				height: 200px;
+				overflow-y: auto;
+				background: #1f2937;
+				color: #f9fafb;
+				padding: 10px;
+				border-radius: 6px;
+				font-family: monospace;
+				font-size: 12px;
+				line-height: 1.4;
+			}
+
+			.flex {
+				display: flex;
+				gap: 10px;
+				align-items: center;
+			}
+
+			.step-number {
+				background: #667eea;
+				color: white;
+				width: 24px;
+				height: 24px;
+				border-radius: 50%;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-size: 12px;
+				font-weight: bold;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<h1>🔐 WebSocket Authentication Tester</h1>
+			<p>
+				Test the complete authentication flow: Login → Get JWT → Test WebSocket
+				Auth → Connect WebSocket
+			</p>
+
+			<!-- Server Config -->
+			<div class="section">
+				<h3><span class="step-number">0</span>Server Configuration</h3>
+				<div class="form-group">
+					<label for="serverUrl">API Server URL:</label>
+					<input
+						type="text"
+						id="serverUrl"
+						value="http://localhost:8000/api/"
+						placeholder="http://localhost:8000/api/" />
+				</div>
+			</div>
+
+			<!-- Step 1: Login -->
+			<div class="section" id="loginSection">
+				<h3>
+					<span class="step-number">1</span
+					><span class="status-indicator" id="loginStatus"></span>User Login
+				</h3>
+				<div class="form-group">
+					<label for="username">Username:</label>
+					<input type="text" id="username" placeholder="Enter username" />
+				</div>
+				<div class="form-group">
+					<label for="password">Password:</label>
+					<input type="password" id="password" placeholder="Enter password" />
+				</div>
+				<button onclick="performLogin()">Login</button>
+				<div id="loginResult"></div>
+				<div id="tokenDisplay"></div>
+			</div>
+
+			<!-- Step 2: Test Token -->
+			<div class="section" id="tokenTestSection">
+				<h3>
+					<span class="step-number">2</span
+					><span class="status-indicator" id="tokenTestStatus"></span>Test JWT
+					Token
+				</h3>
+				<div class="info">
+					<strong>Purpose:</strong> Verify that the JWT token from login works
+					with WebSocket authentication endpoint.
+				</div>
+				<div class="form-group">
+					<label for="testPeerId">Peer ID (from login response):</label>
+					<input
+						type="text"
+						id="testPeerId"
+						placeholder="Will be filled automatically after login"
+						readonly />
+				</div>
+				<button onclick="decodeToken()" id="decodeTokenBtn" disabled>
+					🔍 Decode JWT Token
+				</button>
+				<button onclick="testToken()" id="testTokenBtn" disabled>
+					Test Token Authentication
+				</button>
+				<div id="tokenDecodeResult"></div>
+				<div id="tokenTestResult"></div>
+			</div>
+
+			<!-- Step 3: WebSocket Connection -->
+			<div class="section" id="wsSection">
+				<h3>
+					<span class="step-number">3</span
+					><span class="status-indicator" id="wsStatus"></span>WebSocket
+					Connection
+				</h3>
+				<div class="info">
+					<strong>Purpose:</strong> Connect to the actual WebSocket endpoint
+					using the verified JWT token.
+				</div>
+				<button onclick="connectWebSocket()" id="connectWsBtn" disabled>
+					Connect WebSocket
+				</button>
+				<button onclick="disconnectWebSocket()" id="disconnectWsBtn" disabled>
+					Disconnect
+				</button>
+				<button onclick="clearMessages()">Clear Messages</button>
+				<div id="wsConnectionResult"></div>
+
+				<div class="form-group" style="margin-top: 15px">
+					<label for="testMessage">Send Test Message:</label>
+					<input
+						type="text"
+						id="testMessage"
+						placeholder="Enter message to send"
+						disabled />
+					<button onclick="sendMessage()" id="sendMsgBtn" disabled>Send</button>
+				</div>
+
+				<div class="form-group">
+					<label>WebSocket Messages:</label>
+					<div class="ws-messages" id="wsMessages"></div>
+				</div>
+			</div>
+
+			<!-- Debug Info -->
+			<div class="section">
+				<h3>🔍 Debug Information</h3>
+				<button onclick="showDebugInfo()">Show Current State</button>
+				<div id="debugInfo"></div>
+			</div>
+		</div>
+
+		<script>
+			let authToken = null;
+			let peerIdFromLogin = null;
+			let websocket = null;
+			let userInfo = null;
+
+			function logMessage(message, type = "info") {
+				const wsMessages = document.getElementById("wsMessages");
+				const timestamp = new Date().toLocaleTimeString();
+				const className =
+					type === "error" ? "error" : type === "success" ? "success" : "info";
+				wsMessages.innerHTML += `<span style="color: #6b7280">[${timestamp}]</span> <span class="${className}">${message}</span>\n`;
+				wsMessages.scrollTop = wsMessages.scrollHeight;
+			}
+
+			function updateStatus(elementId, status) {
+				const indicator = document.getElementById(elementId);
+				indicator.className = `status-indicator ${status}`;
+			}
+
+			function getServerUrl() {
+				return document.getElementById("serverUrl").value.replace(/\/$/, "");
+			}
+
+			async function performLogin() {
+				const username = document.getElementById("username").value;
+				const password = document.getElementById("password").value;
+
+				if (!username || !password) {
+					document.getElementById("loginResult").innerHTML =
+						'<div class="error">Please enter username and password</div>';
+					return;
+				}
+
+				updateStatus("loginStatus", "pending");
+				document.getElementById("loginResult").innerHTML =
+					'<div class="info">Logging in...</div>';
+
+				try {
+					const response = await fetch(`${getServerUrl()}/auth/login`, {
+						method: "POST",
+						headers: {
+							"Content-Type": "application/json",
+						},
+						body: JSON.stringify({
+							username: username,
+							password: password,
+						}),
+					});
+
+					const data = await response.json();
+
+					if (response.ok) {
+						authToken = data.access_token;
+						peerIdFromLogin = data.user.peer_id;
+						userInfo = data.user;
+
+						updateStatus("loginStatus", "success");
+						document.getElementById("loginResult").innerHTML = `
+                        <div class="success">
+                            <strong>Login Successful!</strong><br>
+                            Username: ${data.user.username}<br>
+                            Peer ID: ${data.user.peer_id}<br>
+                            Token expires in: ${data.expires_in} seconds
+                        </div>
+                    `;
+
+						document.getElementById("tokenDisplay").innerHTML = `
+                        <div class="form-group">
+                            <label>JWT Token:</label>
+                            <div class="token-display">${authToken}</div>
+                        </div>
+                    `;
+
+						// Fill in peer ID for testing
+						document.getElementById("testPeerId").value = peerIdFromLogin;
+
+						// Enable next step
+						document.getElementById("testTokenBtn").disabled = false;
+						document.getElementById("decodeTokenBtn").disabled = false;
+
+						logMessage(
+							`✅ Login successful for ${data.user.username}`,
+							"success"
+						);
+					} else {
+						updateStatus("loginStatus", "error");
+						document.getElementById(
+							"loginResult"
+						).innerHTML = `<div class="error">Login failed: ${data.detail}</div>`;
+						logMessage(`❌ Login failed: ${data.detail}`, "error");
+					}
+				} catch (error) {
+					updateStatus("loginStatus", "error");
+					document.getElementById(
+						"loginResult"
+					).innerHTML = `<div class="error">Network error: ${error.message}</div>`;
+					logMessage(`❌ Network error: ${error.message}`, "error");
+				}
+			}
+
+			function decodeToken() {
+				if (!authToken) {
+					document.getElementById("tokenDecodeResult").innerHTML =
+						'<div class="error">No token available</div>';
+					return;
+				}
+
+				try {
+					// JWT has 3 parts separated by dots: header.payload.signature
+					const parts = authToken.split(".");
+					if (parts.length !== 3) {
+						throw new Error("Invalid JWT format");
+					}
+
+					// Decode header (first part)
+					const header = JSON.parse(atob(parts[0]));
+
+					// Decode payload (second part)
+					const payload = JSON.parse(atob(parts[1]));
+
+					// Check expiration
+					const now = Math.floor(Date.now() / 1000);
+					const isExpired = payload.exp && payload.exp < now;
+
+					document.getElementById("tokenDecodeResult").innerHTML = `
+                    <div class="info">
+                        <strong>🔍 JWT Token Analysis:</strong><br>
+                        <strong>Header:</strong>
+                        <div class="code">${JSON.stringify(
+													header,
+													null,
+													2
+												)}</div>
+                        <strong>Payload:</strong>
+                        <div class="code">${JSON.stringify(
+													payload,
+													null,
+													2
+												)}</div>
+                        <strong>Expiration Check:</strong><br>
+                        Current time: ${now}<br>
+                        Token expires: ${payload.exp}<br>
+                        Is expired: <span style="color: ${
+													isExpired ? "red" : "green"
+												}">${isExpired}</span><br>
+                        <strong>Peer ID Match:</strong><br>
+                        Token peer_id: ${payload.peer_id}<br>
+                        URL peer_id: ${peerIdFromLogin}<br>
+                        Match: <span style="color: ${
+													payload.peer_id === peerIdFromLogin ? "green" : "red"
+												}">${payload.peer_id === peerIdFromLogin}</span>
+                    </div>
+                `;
+
+					logMessage(
+						`🔍 Token decoded successfully. Expires: ${new Date(
+							payload.exp * 1000
+						).toLocaleString()}`
+					);
+				} catch (error) {
+					document.getElementById(
+						"tokenDecodeResult"
+					).innerHTML = `<div class="error">Failed to decode token: ${error.message}</div>`;
+					logMessage(`❌ Token decode error: ${error.message}`, "error");
+				}
+			}
+
+			async function testToken() {
+				if (!authToken || !peerIdFromLogin) {
+					document.getElementById("tokenTestResult").innerHTML =
+						'<div class="error">Please login first</div>';
+					return;
+				}
+
+				updateStatus("tokenTestStatus", "pending");
+				document.getElementById("tokenTestResult").innerHTML =
+					'<div class="info">Testing token...</div>';
+
+				try {
+					const response = await fetch(
+						`${getServerUrl()}/ws/test-auth/${peerIdFromLogin}?token=${encodeURIComponent(
+							authToken
+						)}`
+					);
+					const data = await response.json();
+
+					if (data.valid) {
+						updateStatus("tokenTestStatus", "success");
+						document.getElementById("tokenTestResult").innerHTML = `
+                        <div class="success">
+                            <strong>Token Valid!</strong><br>
+                            User: ${data.user.username}<br>
+                            Email: ${data.user.email}<br>
+                            Peer ID: ${data.user.peer_id}
+                        </div>
+                        <div class="code">${JSON.stringify(data, null, 2)}</div>
+                    `;
+
+						// Enable WebSocket connection
+						document.getElementById("connectWsBtn").disabled = false;
+
+						logMessage(`✅ Token validation successful`, "success");
+					} else {
+						updateStatus("tokenTestStatus", "error");
+						document.getElementById("tokenTestResult").innerHTML = `
+                        <div class="error">
+                            <strong>Token Invalid:</strong> ${data.error}<br>
+                            ${
+															data.details
+																? JSON.stringify(data.details, null, 2)
+																: ""
+														}
+                        </div>
+                    `;
+						logMessage(`❌ Token validation failed: ${data.error}`, "error");
+					}
+				} catch (error) {
+					updateStatus("tokenTestStatus", "error");
+					document.getElementById(
+						"tokenTestResult"
+					).innerHTML = `<div class="error">Network error: ${error.message}</div>`;
+					logMessage(`❌ Token test network error: ${error.message}`, "error");
+				}
+			}
+
+			function connectWebSocket() {
+				if (!authToken || !peerIdFromLogin) {
+					document.getElementById("wsConnectionResult").innerHTML =
+						'<div class="error">Please login and test token first</div>';
+					return;
+				}
+
+				if (websocket) {
+					websocket.close();
+					websocket = null;
+				}
+
+				updateStatus("wsStatus", "pending");
+				document.getElementById("wsConnectionResult").innerHTML =
+					'<div class="info">Connecting to WebSocket...</div>';
+
+				const wsUrl = getServerUrl()
+					.replace("http://", "ws://")
+					.replace("https://", "wss://");
+				const fullWsUrl = `${wsUrl}/ws/${peerIdFromLogin}?token=${encodeURIComponent(
+					authToken
+				)}`;
+
+				logMessage(`🔌 Connecting to: ${fullWsUrl}`);
+
+				websocket = new WebSocket(fullWsUrl);
+
+				websocket.onopen = function (event) {
+					updateStatus("wsStatus", "success");
+					document.getElementById("wsConnectionResult").innerHTML =
+						'<div class="success">WebSocket connected successfully!</div>';
+					document.getElementById("connectWsBtn").disabled = true;
+					document.getElementById("disconnectWsBtn").disabled = false;
+					document.getElementById("testMessage").disabled = false;
+					document.getElementById("sendMsgBtn").disabled = false;
+
+					logMessage("🟢 WebSocket connected!", "success");
+				};
+
+				websocket.onmessage = function (event) {
+					try {
+						const data = JSON.parse(event.data);
+						logMessage(`📨 Received: ${JSON.stringify(data, null, 2)}`);
+					} catch (e) {
+						logMessage(`📨 Received (raw): ${event.data}`);
+					}
+				};
+
+				websocket.onclose = function (event) {
+					updateStatus("wsStatus", "error");
+					document.getElementById(
+						"wsConnectionResult"
+					).innerHTML = `<div class="error">WebSocket closed (Code: ${event.code}, Reason: ${event.reason})</div>`;
+					document.getElementById("connectWsBtn").disabled = false;
+					document.getElementById("disconnectWsBtn").disabled = true;
+					document.getElementById("testMessage").disabled = true;
+					document.getElementById("sendMsgBtn").disabled = true;
+
+					logMessage(
+						`🔴 WebSocket closed: ${event.code} - ${event.reason}`,
+						"error"
+					);
+					websocket = null;
+				};
+
+				websocket.onerror = function (error) {
+					updateStatus("wsStatus", "error");
+					logMessage(
+						`❌ WebSocket error: ${error.message || "Unknown error"}`,
+						"error"
+					);
+				};
+			}
+
+			function disconnectWebSocket() {
+				if (websocket) {
+					websocket.close();
+					websocket = null;
+					logMessage("🔌 Disconnected by user");
+				}
+			}
+
+			function sendMessage() {
+				const message = document.getElementById("testMessage").value;
+				if (!message || !websocket) return;
+
+				const messageObj = {
+					type: "test_message",
+					content: message,
+					timestamp: new Date().toISOString(),
+				};
+
+				websocket.send(JSON.stringify(messageObj));
+				logMessage(`📤 Sent: ${JSON.stringify(messageObj, null, 2)}`);
+				document.getElementById("testMessage").value = "";
+			}
+
+			function clearMessages() {
+				document.getElementById("wsMessages").innerHTML = "";
+			}
+
+			function showDebugInfo() {
+				const debugInfo = {
+					serverUrl: getServerUrl(),
+					hasToken: !!authToken,
+					tokenLength: authToken ? authToken.length : 0,
+					peerIdFromLogin: peerIdFromLogin,
+					userInfo: userInfo,
+					websocketConnected:
+						websocket && websocket.readyState === WebSocket.OPEN,
+					websocketState: websocket ? websocket.readyState : "No WebSocket",
+				};
+
+				document.getElementById("debugInfo").innerHTML = `
+                <div class="code">${JSON.stringify(debugInfo, null, 2)}</div>
+            `;
+			}
+
+			// Allow Enter key to trigger login
+			document.addEventListener("keypress", function (e) {
+				if (e.key === "Enter") {
+					if (e.target.id === "password" || e.target.id === "username") {
+						performLogin();
+					} else if (e.target.id === "testMessage") {
+						sendMessage();
+					}
+				}
+			});
+
+			// Initial log
+			logMessage("🚀 WebSocket Authentication Tester ready");
+			logMessage("📝 Step 1: Enter credentials and login");
+		</script>
+	</body>
+</html>
